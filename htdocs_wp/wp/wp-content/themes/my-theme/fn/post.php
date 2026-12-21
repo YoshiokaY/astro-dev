@@ -260,17 +260,16 @@ function meta_box_change_checkbox( $post, $box ) {
         $args = $box['args'];
     }
     $r = wp_parse_args( $args, $defaults );
-    $tax_name = esc_attr( $r['taxonomy'] );
+    $tax_name = $r['taxonomy'];
     $taxonomy = get_taxonomy( $r['taxonomy'] );
 
     // post_tagなど非階層型タクソノミーはslugを使用、それ以外はterm_idを使用
     $use_slug = ( $tax_name === 'post_tag' || !$taxonomy->hierarchical );
 
-    echo '<div id="taxonomy-'.$tax_name.'" class="categorydiv">';
-    echo '<div id="'.$tax_name.'-all" class="tabs-panel">';
+    echo '<div id="taxonomy-'.esc_attr($tax_name).'" class="categorydiv">';
+    echo '<div id="'.esc_attr($tax_name).'-all" class="tabs-panel">';
 
-    $name = 'tax_input['.$tax_name.']';
-    echo "<input type='hidden' name='{$name}[]' value='0' />";
+    echo '<input type="hidden" name="tax_input['.esc_attr($tax_name).'][]" value="0" />';
 
     $terms = get_terms( array(
         'taxonomy' => $tax_name,
@@ -288,16 +287,15 @@ function meta_box_change_checkbox( $post, $box ) {
         }
     }
 
-    echo '<ul id="'.$tax_name.'checklist" data-wp-lists="list:'.$tax_name.'" class="categorychecklist form-no-clear">';
+    echo '<ul id="'.esc_attr($tax_name).'checklist" data-wp-lists="list:'.esc_attr($tax_name).'" class="categorychecklist form-no-clear">';
 
     foreach( $terms as $term ){
         $id = $tax_name.'-'.$term->term_id;
         $value = $use_slug ? $term->slug : $term->term_id;
-        $checked = in_array( $value, $selected_values ) ? 'checked="checked"' : '';
 
-        echo '<li id="'.$id.'" class="popular-category">';
+        echo '<li id="'.esc_attr($id).'" class="popular-category">';
         echo '<label class="selectit">';
-        echo '<input id="in-'.$id.'" type="checkbox" '.$checked.' value="'.esc_attr($value).'" name="tax_input['.$tax_name.'][]"/>';
+        echo '<input id="in-'.esc_attr($id).'" type="checkbox" '.checked(in_array( $value, $selected_values ), true, false).' value="'.esc_attr($value).'" name="tax_input['.esc_attr($tax_name).'][]"/>';
         echo esc_html( $term->name );
         echo '</label>';
         echo '</li>';
