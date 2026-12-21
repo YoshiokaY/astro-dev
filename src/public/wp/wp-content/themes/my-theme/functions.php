@@ -111,11 +111,12 @@ function my_theme_scripts() {
         wp_get_theme()->get('Version'),
     );
 
-    // 特定のページのみでJSを読み込む例
+    // src/pages の .astro に書いた <script> は、ビルド時に各テンプレートへ読み込み処理が入るため、ここへの追加は不要
+    // それ以外のJSを、特定のページのみで読み込む例
     // if (is_page('home')) {
     //     wp_enqueue_script_module(
-    //         'page-index-js',
-    //         get_template_directory_uri() . '/_assets/js/page-index.astro.js',
+    //         'home-js',
+    //         get_template_directory_uri() . '/_assets/js/home.js',
     //         array(),
     //         wp_get_theme()->get('Version')
     //     );
