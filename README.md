@@ -211,6 +211,17 @@ npm run lint:markup     # HTML/PHP
 npm run lint:ci             # 全リンターのCI用実行
 ```
 
+### WordPressテーマの衛生チェック
+```bash
+bash .github/scripts/theme-hygiene.sh   # ローカルで実行（PR作成時はCIで自動実行）
+```
+
+含めてはいけないファイル（`.env`・DBダンプなど）、残ったデバッグコード、仮データ、画像の位置情報を検出します。画像の位置情報は、ローカルでは `exiftool` がある場合だけ検査します。
+
+- **検査から外す**: `.github/hygiene/allowlist.txt`（すべての検査）または `content-allowlist.txt`（内容の検査だけ）にパスを追加します。`public/wp/wp-content/plugins/` は除外済みです。自作プラグインを置く場合は、除外を外部のプラグインだけに絞ってください
+- **社内ドメインなどを禁止する**（任意）: GitHubの Settings → Secrets and variables → Actions → **Secrets** に `HYGIENE_INTERNAL_PATTERNS` を登録します（1行1正規表現。例: `example\.co\.jp`）
+- **報告だけにする**: 同じ画面の **Variables** に `HYGIENE_FAIL_ON` を `never` で登録します
+
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
 npm run test:a11y:setup     # 初回のみ: ブラウザのインストール

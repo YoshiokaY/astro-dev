@@ -1,0 +1,47 @@
+# WordPressテーマのセキュリティ・衛生チェック
+#
+#   hygiene  含めてはいけないファイル、デバッグコード、仮データ、社内ドメイン、画像の位置情報
+#
+# リポジトリの設定（Settings > Secrets and variables > Actions）
+#   Secrets   HYGIENE_INTERNAL_PATTERNS  社内ドメイン・社員アドレスなどの禁止パターン（1行1正規表現・任意）
+#   Variables HYGIENE_FAIL_ON            error（既定）/ warning / never
+
+name: WP theme security
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/update-wp
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: 衛生チェック
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: exiftool をインストール
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libimage-exiftool-perl
+
+      - name: 衛生チェック
+        env:
+          # フォークやDependabotのPRにはSecretsが渡らないため、社内パターンの検査だけ省略される
+          HYGIENE_INTERNAL_PATTERNS: ${{ secrets.HYGIENE_INTERNAL_PATTERNS }}
+          HYGIENE_FAIL_ON: ${{ vars.HYGIENE_FAIL_ON || 'error' }}
+        run: bash .github/scripts/theme-hygiene.sh
