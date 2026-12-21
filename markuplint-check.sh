@@ -1,24 +1,16 @@
-#!/bin/bash
+#!/bin/sh
 
-# markuplint を実行して結果を一時ファイルに保存
-# sed を使用して最初の4行を削除
-npm run markup | sed '1,4d' > temp_results.json
+# markuplint を実行し、エラーがあればPRに表示して失敗させる（警告のみの場合は成功）
+REPORT=markuplint-report.json
 
-# 結果ファイルが空でないかつ、"[]" ではない場合、エラーがあると見なす
-if [ -s temp_results.json ] && [ "$(cat temp_results.json)" != "[]" ]; then
-    echo "Error: markuplint found issues."
-    # エラー詳細をログに出力
-    cat temp_results.json | jq '.[] | "\(.filePath):\(.line):\(.message)"' | while read line; do
-        echo "Error: $line"
-    done
-    # 一時ファイルを削除
-    rm temp_results.json
-    # 非ゼロの終了コードでスクリプトを終了
-    exit 1
-else
-    echo "Success: No issues found by markuplint."
-    # 一時ファイルを削除
-    rm temp_results.json
-    # スクリプトを正常終了
+if npm run lint:markup:ci; then
+    echo "Success: No errors found by markuplint."
+    rm -f "$REPORT"
     exit 0
 fi
+
+echo "Error: markuplint found issues or failed to run."
+# エラー詳細をGitHub Actionsの注釈として出力
+jq -r --arg root "$PWD/" '.[] | select(.severity == "error") | "::error file=\(.filePath | ltrimstr($root)),line=\(.line),col=\(.col)::\(.message) (\(.ruleId)) \(.raw | gsub("\\s+"; " ") | .[0:100])"' "$REPORT"
+rm -f "$REPORT"
+exit 1

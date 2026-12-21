@@ -30,6 +30,12 @@ jobs:
         with:
           fetch-depth: 0 # 全履歴を取得（変更ファイルの検出用）
 
+      # Node.jsのセットアップ（ローカルと同じバージョン）
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
       # 依存関係のインストール
       - name: Install dependencies
         run: npm install
