@@ -231,6 +231,9 @@ PR作成時と `main`・`feature/update-wp` へのpush時に、CIがパスワー
 2. ファイルから削除し、環境変数などに移します
 3. ジョブのサマリーに出る `Fingerprint` を、ルートの `.gitleaksignore` に1行ずつ追加します（誤検知の場合は、この手順だけ行います）
 
+### ワークフローの検査（actionlint / zizmor）
+gitleaksと同じタイミングで、`.github/workflows/` の書き間違いと安全性の問題（SHAで固定していないAction、脆弱性が公表されたActionなど）を検査します。問題がないと判断したzizmorの指摘は、該当行の末尾に `# zizmor: ignore[ルール名]` を付け、直前の行に理由を書いて除外します。
+
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
 npm run test:a11y:setup     # 初回のみ: ブラウザのインストール

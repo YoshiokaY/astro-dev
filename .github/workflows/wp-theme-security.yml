@@ -1,7 +1,8 @@
 # WordPressテーマのセキュリティ・衛生チェック
 #
-#   hygiene  含めてはいけないファイル、デバッグコード、仮データ、社内ドメイン、画像の位置情報
-#   secrets  gitleaks による秘密情報の検出（PRはそのPRのコミットだけ、pushは全履歴）
+#   hygiene        含めてはいけないファイル、デバッグコード、仮データ、社内ドメイン、画像の位置情報
+#   secrets        gitleaks による秘密情報の検出（PRはそのPRのコミットだけ、pushは全履歴）
+#   workflow-lint  .github/workflows 全体の書き方と安全性（actionlint / zizmor）
 #
 # リポジトリの設定（Settings > Secrets and variables > Actions）
 #   Secrets   HYGIENE_INTERNAL_PATTERNS  社内ドメイン・社員アドレスなどの禁止パターン（1行1正規表現・任意）
@@ -27,6 +28,9 @@ env:
   # バージョンを上げるときは、ハッシュも公式の checksums.txt の値に合わせて更新する
   GITLEAKS_VERSION: "8.30.1"
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  ZIZMOR_VERSION: "1.33.1"
 
 jobs:
   hygiene:
@@ -108,3 +112,28 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+
+  workflow-lint:
+    name: ワークフローの検査
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: |
+          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${tarball}"
+          echo "${ACTIONLINT_SHA256}  ${tarball}" | sha256sum -c -
+          tar xzf "${tarball}" actionlint
+          ./actionlint -color
+
+      - name: zizmor
+        if: ${{ !cancelled() }} # actionlint が失敗しても実行し、両方の結果を出す
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run "zizmor==${ZIZMOR_VERSION}" --format=github .github/workflows
