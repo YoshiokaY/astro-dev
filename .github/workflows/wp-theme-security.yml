@@ -1,0 +1,253 @@
+# WordPressテーマのセキュリティ・衛生チェック
+#
+#   hygiene        含めてはいけないファイル、デバッグコード、仮データ、社内ドメイン、画像の位置情報
+#   secrets        gitleaks による秘密情報の検出（PRはそのPRのコミットだけ、pushは全履歴）
+#   phpcs          WordPress Coding Standards の Security 系ルール（PRは変更したPHPファイルだけ）
+#   semgrep        データの流れを追う脆弱性検出（SQLインジェクション、ファイルインクルードなど）
+#   workflow-lint  .github/workflows 全体の書き方と安全性（actionlint / zizmor）
+#
+# リポジトリの設定（Settings > Secrets and variables > Actions）
+#   Secrets   HYGIENE_INTERNAL_PATTERNS  社内ドメイン・社員アドレスなどの禁止パターン（1行1正規表現・任意）
+#   Variables HYGIENE_FAIL_ON            error（既定）/ warning / never
+#   Variables PHPCS_FAIL_ON              never（既定・報告だけ）/ error（既存の指摘を直し終えたら設定）
+
+name: WP theme security
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feature/update-wp
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # 検査するテーマ。.astro から生成される header.php なども含む、ビルド後のフォルダーを指定
+  THEME_DIR: htdocs_wp/wp/wp-content/themes
+  PHP_VERSION: "8.3"
+  # バージョンを上げるときは、ハッシュも公式の checksums.txt の値に合わせて更新する
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+  SEMGREP_VERSION: "1.188.0"
+  SEMGREP_RULES_COMMIT: 8eb1ac1eaf0926a8b0434a68552f74edcda40db4 # semgrep/semgrep-rules（ルールを固定）
+  ACTIONLINT_VERSION: "1.7.12"
+  ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+  ZIZMOR_VERSION: "1.33.1"
+
+jobs:
+  hygiene:
+    name: 衛生チェック
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: exiftool をインストール
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libimage-exiftool-perl
+
+      - name: 衛生チェック
+        env:
+          # フォークやDependabotのPRにはSecretsが渡らないため、社内パターンの検査だけ省略される
+          HYGIENE_INTERNAL_PATTERNS: ${{ secrets.HYGIENE_INTERNAL_PATTERNS }}
+          HYGIENE_FAIL_ON: ${{ vars.HYGIENE_FAIL_ON || 'error' }}
+        run: bash .github/scripts/theme-hygiene.sh
+
+  secrets:
+    name: 秘密情報（gitleaks）
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks をインストール（ハッシュ検証つき）
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          tar xzf "${tarball}" gitleaks
+
+      - name: 秘密情報を検査
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          opts=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            opts+=("--log-opts=${BASE_SHA}..HEAD")
+            scope="このPRのコミット"
+          else
+            scope="全履歴"
+          fi
+          set +e
+          ./gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 \
+            --report-format json --report-path gitleaks.json "${opts[@]}" .
+          rc=$?
+          set -e
+          count=$(jq 'length' gitleaks.json 2>/dev/null || echo 0)
+          # 検出がないのに失敗した場合は、設定ファイルの誤りなど（gitleaksはどちらも終了コード1を返す）
+          if [ "$rc" -ne 0 ] && [ "$count" = "0" ]; then
+            echo "::error title=gitleaks の実行エラー::検査を実行できませんでした。.gitleaks.toml の書き方と、上のログを確認してください"
+            echo "## 🔑 秘密情報（gitleaks）: 実行エラーのため検査できませんでした" >> "$GITHUB_STEP_SUMMARY"
+            exit "$rc"
+          fi
+          jq -r '.[] | "::error file=\(.File),line=\(.StartLine),title=gitleaks: \(.RuleID)::\(.Description)（コミット \(.Commit[0:7])）。値を無効化（パスワード変更など）してから削除し、Fingerprint を .gitleaksignore に追加してください"' gitleaks.json 2>/dev/null || true
+          {
+            echo "## 🔑 秘密情報（gitleaks）"
+            echo
+            echo "検査範囲: ${scope} / 検出: ${count}件"
+            if [ "${count}" != "0" ]; then
+              echo
+              echo "| ルール | ファイル | コミット | Fingerprint |"
+              echo "|---|---|---|---|"
+              jq -r '.[] | "| \(.RuleID) | `\(.File):\(.StartLine)` | \(.Commit[0:7]) | `\(.Fingerprint)` |"' gitleaks.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  phpcs:
+    name: PHPセキュリティ（WPCS）
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+          tools: cs2pr
+
+      - name: WordPress Coding Standards をインストール
+        working-directory: .github/tools
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: 検査対象を決める
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git -c core.quotepath=off diff --name-only --diff-filter=ACMR "${BASE_SHA}...HEAD" -- "${THEME_DIR}" | grep -E '\.php$' > phpcs-files.txt || true
+          else
+            echo "${THEME_DIR}" > phpcs-files.txt
+          fi
+          echo "count=$(grep -c . phpcs-files.txt || true)" >> "$GITHUB_OUTPUT"
+          echo "検査対象:"; cat phpcs-files.txt
+
+      - name: PHPCS
+        if: steps.target.outputs.count != '0'
+        env:
+          PHPCS_FAIL_ON: ${{ vars.PHPCS_FAIL_ON || 'never' }}
+        run: |
+          set +e
+          .github/tools/vendor/bin/phpcs --standard=phpcs.xml.dist --file-list=phpcs-files.txt \
+            --report-full --report-checkstyle=phpcs-checkstyle.xml \
+            --runtime-set ignore_warnings_on_exit 1
+          rc=$?
+          set -e
+          # 終了コード 1・2 は「指摘あり」、それ以外は設定の誤りなどの実行エラー
+          if [ "$rc" -gt 2 ]; then
+            echo "::error title=PHPCS の実行エラー::検査を実行できませんでした。上のログを確認してください"
+            exit "$rc"
+          fi
+          errors=$(grep -c 'severity="error"' phpcs-checkstyle.xml || true)
+          warnings=$(grep -c 'severity="warning"' phpcs-checkstyle.xml || true)
+          {
+            echo "## 🐘 PHPセキュリティ（WPCS）"
+            echo
+            echo "error: ${errors}件 / warning: ${warnings}件（失敗条件: ${PHPCS_FAIL_ON}）"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PHPCS_FAIL_ON" = "error" ]; then
+            cs2pr --graceful-warnings phpcs-checkstyle.xml || true
+            exit "$rc"
+          fi
+          cs2pr --errors-as-warnings --graceful-warnings phpcs-checkstyle.xml || true
+          # 構文エラーは画面が表示されなくなるため、報告だけの設定でも失敗にする
+          if grep -q 'source="Generic.PHP.Syntax' phpcs-checkstyle.xml; then
+            echo "::error title=PHPの構文エラー::構文エラーがあります。上のログを確認してください"
+            exit 1
+          fi
+
+  semgrep:
+    name: 脆弱性パターン（Semgrep）
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Semgrep とルールを準備
+        run: |
+          pipx install "semgrep==${SEMGREP_VERSION}"
+          git init -q "${RUNNER_TEMP}/semgrep-rules"
+          git -C "${RUNNER_TEMP}/semgrep-rules" fetch -q --depth 1 https://github.com/semgrep/semgrep-rules "${SEMGREP_RULES_COMMIT}"
+          git -C "${RUNNER_TEMP}/semgrep-rules" checkout -q FETCH_HEAD
+
+      - name: Semgrep
+        run: |
+          rules="${RUNNER_TEMP}/semgrep-rules/php"
+          set +e
+          semgrep scan --metrics=off --error \
+            --config "${rules}/lang/security" \
+            --config "${rules}/wordpress-plugins" \
+            --json-output=semgrep.json \
+            "${THEME_DIR}"
+          rc=$?
+          set -e
+          # 終了コード 1 は「指摘あり」、2 以上は対象フォルダーがないなどの実行エラー
+          if [ "$rc" -gt 1 ]; then
+            echo "::error title=Semgrep の実行エラー::検査を実行できませんでした。上のログを確認してください"
+          fi
+          jq -r '.results[] | "::error file=\(.path),line=\(.start.line),title=semgrep: \(.check_id | split(".") | last)::\(.extra.message | gsub("\n"; " "))"' semgrep.json || true
+          exit "$rc"
+
+  workflow-lint:
+    name: ワークフローの検査
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: |
+          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${tarball}"
+          echo "${ACTIONLINT_SHA256}  ${tarball}" | sha256sum -c -
+          tar xzf "${tarball}" actionlint
+          ./actionlint -color
+
+      - name: zizmor
+        if: ${{ !cancelled() }} # actionlint が失敗しても実行し、両方の結果を出す
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pipx run "zizmor==${ZIZMOR_VERSION}" --format=github .github/workflows

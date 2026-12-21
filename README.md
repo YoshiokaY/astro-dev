@@ -211,6 +211,46 @@ npm run lint:markup     # HTML/PHP
 npm run lint:ci             # 全リンターのCI用実行
 ```
 
+### WordPressテーマの衛生チェック
+```bash
+bash .github/scripts/theme-hygiene.sh   # ローカルで実行（PR作成時はCIで自動実行）
+```
+
+含めてはいけないファイル（`.env`・DBダンプなど）、残ったデバッグコード、仮データ、画像の位置情報を検出します。画像の位置情報は、ローカルでは `exiftool` がある場合だけ検査します。
+
+- **検査から外す**: `.github/hygiene/allowlist.txt`（すべての検査）または `content-allowlist.txt`（内容の検査だけ）にパスを追加します。`public/wp/wp-content/plugins/` は除外済みです。自作プラグインを置く場合は、除外を外部のプラグインだけに絞ってください
+- **社内ドメインなどを禁止する**（任意）: GitHubの Settings → Secrets and variables → Actions → **Secrets** に `HYGIENE_INTERNAL_PATTERNS` を登録します（1行1正規表現。例: `example\.co\.jp`）
+- **報告だけにする**: 同じ画面の **Variables** に `HYGIENE_FAIL_ON` を `never` で登録します
+
+### 秘密情報の検査（gitleaks）
+PR作成時と `main`・`feature/update-wp` へのpush時に、CIがパスワードやAPIキーの混入を検査します（PRはそのPRのコミット、pushは全履歴）。設定は `.gitleaks.toml` です。
+
+検出されたときは、次の順で対応します。
+
+1. **本物の秘密情報なら、まず無効化します**（パスワードの変更・キーの再発行）。ファイルから消しても、Gitの履歴には残ります
+2. ファイルから削除し、環境変数などに移します
+3. ジョブのサマリーに出る `Fingerprint` を、ルートの `.gitleaksignore` に1行ずつ追加します（誤検知の場合は、この手順だけ行います）
+
+### PHPのセキュリティ検査（PHPCS / Semgrep）
+同じタイミングで、ビルド後のテーマ（`htdocs_wp/wp/wp-content/themes`）を検査します。`src/` を変更したら、`npm run build:wp` の結果も一緒にコミットしてください。テーマの場所を変えた場合は、`.github/workflows/wp-theme-security.yml` の `THEME_DIR` も変更します。
+
+- **PHPCS**: エスケープ漏れや入力値の未検証などを検出します（PRは変更したPHPファイルだけ）。最初は報告だけの設定です（構文エラーは常に失敗）。既存の指摘を直し終えたら、GitHubの Variables に `PHPCS_FAIL_ON` を `error` で登録すると、CIが失敗するようになります
+- **Semgrep**: SQLインジェクションなど、危険な値の流れを検出します。検出が1件でもあれば失敗します
+
+```bash
+# PHPCSをローカルで実行（PHPとComposerが必要。composer install は初回のみ）
+(cd .github/tools && composer install)
+.github/tools/vendor/bin/phpcs --standard=phpcs.xml.dist htdocs_wp/wp/wp-content/themes
+
+# 検査ツールの更新（Dependabotの対象外なので、ときどき実行して composer.lock をコミット）
+(cd .github/tools && composer update)
+```
+
+誤検知は、該当行に理由を付けて除外します（PHPCS: `// phpcs:ignore ルール名 -- 理由`、Semgrep: `// nosemgrep: ルールID`）。
+
+### ワークフローの検査（actionlint / zizmor）
+同じタイミングで、`.github/workflows/` の書き間違いと安全性の問題（SHAで固定していないAction、脆弱性が公表されたActionなど）を検査します。問題がないと判断したzizmorの指摘は、該当行の末尾に `# zizmor: ignore[ルール名]` を付け、直前の行に理由を書いて除外します。
+
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
 npm run test:a11y:setup     # 初回のみ: ブラウザのインストール

@@ -1,0 +1,30 @@
+# ファイル内容の禁止パターン
+# 書式: 重大度|対象globパターン（カンマ区切り）|メッセージ|正規表現（PCRE）
+#   重大度: error（CIを失敗させる）/ warning（注釈のみ）/ notice（参考）
+#   正規表現は行の最後の列なので、中で | をそのまま使えます。
+#   社内ドメインや社員のメールアドレスなど、公開したくないパターンはここに書かず、
+#   リポジトリの Secrets の HYGIENE_INTERNAL_PATTERNS に1行1パターンで登録してください。
+
+# --- PHP: デバッグ出力（コメント行は除外） ---
+error|**/*.php|デバッグ出力が残っています|^(?!\s*(//|#|\*|/\*)).*\b(var_dump|var_export|debug_zval_dump|phpinfo)\s*\(
+warning|**/*.php|print_r の出力が残っています（第2引数 true で値を返す用途は除外）|^(?!\s*(//|#|\*|/\*)).*\bprint_r\s*\((?![^;]*,\s*true\s*\))
+warning|**/*.php|error_log が残っています|^(?!\s*(//|#|\*|/\*)).*\berror_log\s*\(
+error|**/*.php|display_errors が有効です（本番でエラー詳細が表示されます）|(?i)ini_set\s*\(\s*['"]display_errors['"]\s*,\s*['"]?(1|on|true)\b
+error|**/*.php|WP_DEBUG / WP_DEBUG_DISPLAY が true です|(?i)define\s*\(\s*['"]WP_DEBUG(_DISPLAY)?['"]\s*,\s*true
+warning|**/*.php|error_reporting(E_ALL) が固定されています|\berror_reporting\s*\(\s*E_ALL
+notice|**/*.php|コメントアウトされたデバッグコード|^\s*(//|#)\s*(var_dump|print_r|error_log)\s*\(
+
+# --- JS/TS: デバッグ出力（minify済み・ビルド済みは content-allowlist.txt で除外） ---
+error|**/*.js,**/*.ts,**/*.jsx,**/*.tsx,**/*.vue,**/*.astro|debugger 文が残っています|^(?!\s*(//|\*|/\*)).*\bdebugger\s*;
+warning|**/*.js,**/*.ts,**/*.jsx,**/*.tsx,**/*.vue,**/*.astro|console.log が残っています|^(?!\s*(//|\*|/\*)).*\bconsole\.(log|debug|trace)\s*\(
+notice|**/*.js,**/*.ts,**/*.jsx,**/*.tsx,**/*.vue,**/*.astro|コメントアウトされた console.log|^\s*//\s*console\.(log|debug)\s*\(
+
+# --- テーマ: 開発環境の痕跡 ---
+warning|**/wp-content/themes/**|ローカル開発環境のURLが埋め込まれています|https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?
+warning|**/wp-content/themes/**|サーバー・PCの絶対パスが含まれています|(?<![\w.])/(home|var/www|Users)/[A-Za-z0-9._-]+/
+warning|**/wp-content/themes/**|ステージング・開発環境らしきドメインがあります|(?i)(?<![\w-])(staging|stg|dev|test)\.[a-z0-9-]+\.[a-z]{2,}
+
+# --- テーマ: 仮データ・仮テキスト ---
+warning|**/wp-content/themes/**|ダミーテキスト（Lorem ipsum）が残っています|(?i)lorem ipsum
+warning|**/wp-content/themes/**|仮データ・テスト用の文言が残っています|ダミー|テストフォーム|テスト送信|テスト投稿|仮テキスト|あああ
+warning|**/wp-content/themes/**|仮の電話番号が残っています|\b(12345678910|090-?0000-?0000|000-?0000-?0000)\b

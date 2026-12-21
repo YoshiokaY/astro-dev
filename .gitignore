@@ -29,6 +29,8 @@ CLAUDE.md
 # jetbrains setting folder
 .idea/
 
+docs/
+
 # Astro internal files (outside htdocs)
 astro-internal/
 

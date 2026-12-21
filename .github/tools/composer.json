@@ -1,0 +1,19 @@
+{
+    "name": "local/wp-theme-ci-tools",
+    "description": "CIで使う検査ツール（PHPCS / WPCS）。composer.lock でバージョンを固定しています。",
+    "license": "proprietary",
+    "require-dev": {
+        "squizlabs/php_codesniffer": "^3.13.5",
+        "wp-coding-standards/wpcs": "^3.4.1",
+        "phpcompatibility/phpcompatibility-wp": "^2.1.8",
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0"
+    },
+    "config": {
+        "platform": {
+            "php": "8.3.0"
+        },
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

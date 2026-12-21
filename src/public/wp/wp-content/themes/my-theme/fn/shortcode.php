@@ -21,12 +21,25 @@ add_shortcode('install', 'shortcode_installurl');
 
 // phpファイルの呼び出し
 // [php file="xxxx"]     （xxxxのところに拡張子無しのphpファイル名を入力「/include/list.php」なら[php file="list"]）
+// サブディレクトリも指定可（「/include/parts/list.php」なら[php file="parts/list"]）
+// 投稿を書ける人なら誰でも使えるため、include/ の外のファイルは読み込めないようにしている
 function phpInclude($params = array()) {
-  extract(shortcode_atts(array(
+  $atts = shortcode_atts(array(
     'file' => 'default'
-  ), $params));
+  ), $params);
+
+  // 半角英数字・ハイフン・アンダースコアと、階層の区切り（/）だけを許可（「../」などを防ぐ）
+  if (!preg_match('#\A[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\z#', $atts['file'])) {
+    return '';
+  }
+
+  $path = get_template_directory() . '/include/' . $atts['file'] . '.php';
+  if (!is_file($path)) {
+    return '';
+  }
+
   ob_start();
-  include(get_theme_root() . '/' . get_template() . "/include/$file.php");
+  include $path;
   return ob_get_clean();
 }
 add_shortcode('php', 'phpInclude');

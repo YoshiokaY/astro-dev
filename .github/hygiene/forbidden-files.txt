@@ -1,0 +1,50 @@
+# リポジトリに含めてはいけないファイル
+# 書式: 重大度|globパターン（リポジトリルートからのgitパス）|理由
+#   重大度: error（CIを失敗させる）/ warning（注釈のみ）
+#   パターンは git の :(glob) 形式。** は任意の階層。
+#   例外にしたいパスは allowlist.txt に書く。
+
+# --- OS・エディタの痕跡 ---
+error|**/.DS_Store|macOSのメタデータファイル
+error|**/Thumbs.db|Windowsのサムネイルキャッシュ
+warning|**/*.swp|Vimのスワップファイル
+warning|**/*~|エディタのバックアップファイル
+
+# --- 認証情報・環境設定 ---
+error|**/.env|環境変数ファイル（.env.example にして値を空にする）
+error|**/.env.*|環境変数ファイル（.env.example / .env.sample は allowlist で許可）
+error|**/*.pem|秘密鍵・証明書
+error|**/*.key|秘密鍵
+error|**/*.p12|証明書ストア
+error|**/id_rsa*|SSH鍵
+error|**/id_ed25519*|SSH鍵
+error|**/.htpasswd|Basic認証のパスワードファイル
+error|**/sftp-config.json|Sublime SFTPの接続情報（パスワードを含むことがある）
+error|**/.vscode/sftp.json|VS Code SFTPの接続情報（パスワードを含むことがある）
+error|**/.ftpconfig|FTP接続情報
+error|**/*filezilla*.xml|FileZillaの接続情報
+warning|**/wp-config.php|WordPress設定（DB認証情報・ソルトを含む）。環境変数から読む形なら allowlist へ
+error|**/auth.json|Composerの認証情報
+
+# --- ログ・データ・バックアップ ---
+error|**/*.log|ログファイル（.git-ftp.log、debug.log など）
+error|**/*.sql|DBダンプ
+error|**/*.sql.gz|DBダンプ（圧縮）
+error|**/*.dump|DBダンプ
+warning|**/*.csv|データ書き出しの可能性（問い合わせ記録など）。マスタデータなら allowlist へ
+warning|**/*.tsv|データ書き出しの可能性。マスタデータなら allowlist へ
+warning|**/*.bak|バックアップファイル
+warning|**/*.old|バックアップファイル
+warning|**/*_old|バックアップファイル
+warning|**/*.orig|マージ時のバックアップ
+warning|**/*.zip|アーカイブ（中身を検査できない）
+warning|**/*.tar.gz|アーカイブ（中身を検査できない）
+
+# --- 生成物・キャッシュ・デバッグ ---
+error|**/node_modules/**|npmの依存パッケージ
+error|**/phpinfo.php|PHP設定を公開するデバッグ用ファイル
+error|**/info.php|PHP設定を公開するデバッグ用ファイルの可能性
+warning|**/templates_c/**|Smartyのコンパイル済みキャッシュ（サーバーの絶対パスを含む）
+warning|**/smarty_templates_compile/**/*.php|Smartyのコンパイル済みキャッシュ（サーバーの絶対パスを含む）
+warning|**/wp-content/cache/**|キャッシュプラグインの生成物
+warning|**/wp-content/uploads/**|アップロードされたメディア（個人情報を含む可能性）

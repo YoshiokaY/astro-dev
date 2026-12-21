@@ -1,0 +1,27 @@
+# 内容チェック（content-patterns.txt）だけ対象外にするパス（gitの :(glob) 形式）
+# ファイル自体の存在チェック（forbidden-files.txt）は引き続き行われます。
+
+# minify済み・ビルド済み・ソースマップ（ライブラリ内の console.log などで誤検知するため）
+**/*.min.js
+**/*.min.css
+**/*.map
+**/dist/**
+**/build/**
+**/vendor/**
+
+# ビルド生成物（元のファイルを src/ で検査するため、二重の検出を避ける）
+# .astro から生成されるテンプレート（header.php など）は src/ に同じPHPがないので、除外しない
+htdocs/_assets/**
+htdocs_wp/**/_assets/**
+htdocs_wp/**/fn/**
+htdocs_wp/**/functions.php
+
+# ビルド・開発用のスクリプト（console.log は進行状況の表示に使用）
+plugins/**
+scripts/**
+
+# ロックファイル
+**/package-lock.json
+**/pnpm-lock.yaml
+**/yarn.lock
+**/composer.lock

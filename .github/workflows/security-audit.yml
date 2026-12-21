@@ -37,8 +37,9 @@ jobs:
           node-version-file: .node-version
 
       # pnpmのインストール（ローカルと同じバージョン）
+      # pnpm自体はlockfileで管理できないため、バージョンを固定したうえでzizmorの指摘を除外
       - name: Install pnpm
-        run: npm install -g pnpm@11.28.8
+        run: npm install -g pnpm@11.28.8 # zizmor: ignore[adhoc-packages]
 
       # 脆弱性チェック（lockfileのみを参照するため依存のインストールは不要）
       # shell: bash を明示して pipefail を有効にし、tee を挟んでも audit の失敗を検知する

@@ -1,0 +1,16 @@
+# 衛生チェックの対象から外すパス（gitの :(glob) 形式、1行1パターン）
+# 理由をコメントで残してください。
+
+# 値を空にしたサンプルの環境変数ファイル
+**/.env.example
+**/.env.sample
+
+# WordPress.org などから入れた外部プラグイン（自作プラグインを置く場合は、除外を外部のものだけに絞る）
+public/wp/wp-content/plugins/**
+
+# 検査設定そのもの（パターン文字列に自分で一致してしまうため）
+.github/hygiene/**
+.github/scripts/theme-hygiene.sh
+.gitleaks.toml
+
+# 内容チェックだけ除外したいもの（minify済み・ビルド済みファイルなど）は content-allowlist.txt へ
