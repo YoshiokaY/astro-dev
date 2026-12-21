@@ -1,12 +1,11 @@
 import tailwindcss from "@tailwindcss/vite";
-import relativeLinks from "astro-relative-links";
 import { defineConfig, fontProviders } from "astro/config";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import sassGlobImports from "vite-plugin-sass-glob-import";
 import simpleWebpIntegration from "./plugins/convertWebp";
 import { sharpImageCompress, sharpWebpConverter } from "./plugins/imageOptimizer";
+import relativeLinksIntegration from "./plugins/relativeLinks";
 
 // .envファイルを読み込み、process.envにマージ
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -93,8 +92,6 @@ export default defineConfig({
 
   // Astro統合
   integrations: [
-    ...(USE_RELATIVE_PATHS ? [relativeLinks()] : []),
-
     // WebP変換とパス書き換え
     ...(CONVERT_TO_WEBP
       ? [
@@ -143,6 +140,9 @@ export default defineConfig({
         },
       },
     },
+
+    // 相対パス変換（他の統合の書き換え後に実行するため最後に配置）
+    ...(USE_RELATIVE_PATHS ? [relativeLinksIntegration()] : []),
   ],
 
   // ビルド設定
@@ -302,10 +302,6 @@ export default defineConfig({
 
       // Tailwind CSS
       tailwindcss(),
-
-      // SCSS Glob Import
-      sassGlobImports(),
-
     ],
     // 依存関係の最適化
     optimizeDeps: {
