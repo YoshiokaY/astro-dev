@@ -169,7 +169,6 @@ export class GlobalNav {
     this.isOpen = true;
     this.nav?.classList.add(this.openClass);
     this.btn?.setAttribute("aria-expanded", "true");
-    this.btn?.setAttribute("aria-label", "メニューを閉じる");
     if (this.btnLabel) {
       this.btnLabel.textContent = "CLOSE";
     }
@@ -193,9 +192,8 @@ export class GlobalNav {
     this.isOpen = false;
     this.nav?.classList.remove(this.openClass);
     this.btn?.setAttribute("aria-expanded", "false");
-    this.btn?.setAttribute("aria-label", "メニューを開く");
     if (this.btnLabel) {
-      this.btnLabel.textContent = "メニュー";
+      this.btnLabel.textContent = "MENU";
     }
 
     // 全ての子メニューを閉じる

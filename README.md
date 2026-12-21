@@ -148,7 +148,7 @@ htdocs_wp/                  # WPテーマビルド出力（npm run build:wp）
 ## 🚀 開発開始
 
 ### 必要な環境
-- Node.js >= 22.12.0
+- Node.js >= 24.15.0
 - pnpm 11系（ビルドスクリプトの許可設定は `pnpm-workspace.yaml` の `allowBuilds` で管理）
 - Docker Desktop（WordPressテーマ開発時のみ）
 
