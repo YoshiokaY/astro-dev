@@ -222,11 +222,16 @@ class CustomPostTypeManager {
         foreach ($current_config['taxonomies'] as $taxonomy_config) {
             $taxonomy_slug = $taxonomy_config['slug'];
 
-            if (!empty($_GET[$taxonomy_slug])) {
+            // 一覧の絞り込みだけでデータは変更しないため、nonceの検証は不要
+            // 日本語スラッグ（%e3%81…）が消えないように、sanitize_text_field ではなく sanitize_title を使う
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+            $term_slug = isset($_GET[$taxonomy_slug]) && is_string($_GET[$taxonomy_slug]) ? sanitize_title(wp_unslash($_GET[$taxonomy_slug])) : '';
+
+            if (!empty($term_slug)) {
                 $tax_queries[] = [
                     'taxonomy' => $taxonomy_slug,
                     'field' => 'slug',
-                    'terms' => sanitize_text_field($_GET[$taxonomy_slug]),
+                    'terms' => $term_slug,
                 ];
             }
         }

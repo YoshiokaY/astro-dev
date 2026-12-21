@@ -208,12 +208,12 @@ add_filter('rest_endpoints', 'my_theme_disable_user_endpoints', 10, 1);
  * /wp/v2/users/ への直接アクセスをリダイレクト
  */
 function my_theme_disable_users_rest_query() {
-    $request_uri = $_SERVER['REQUEST_URI'] ?? '';
-    $query_string = $_SERVER['QUERY_STRING'] ?? '';
+    $request_uri = isset($_SERVER['REQUEST_URI']) ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+    $query_string = isset($_SERVER['QUERY_STRING']) ? sanitize_text_field(wp_unslash($_SERVER['QUERY_STRING'])) : '';
 
     if (preg_match('/wp\/v2\/users/i', $request_uri) ||
         preg_match('/wp\/v2\/users/i', $query_string)) {
-        wp_redirect(home_url());
+        wp_safe_redirect(home_url());
         exit;
     }
 }
@@ -223,8 +223,8 @@ add_action('init', 'my_theme_disable_users_rest_query');
  * author= パラメータでのユーザー名漏洩を防ぐ
  */
 if (!is_admin()) {
-    if (isset($_SERVER['QUERY_STRING']) && preg_match('/author=([0-9]*)/i', $_SERVER['QUERY_STRING'])) {
-        wp_redirect(home_url());
+    if (isset($_SERVER['QUERY_STRING']) && preg_match('/author=([0-9]*)/i', sanitize_text_field(wp_unslash($_SERVER['QUERY_STRING'])))) {
+        wp_safe_redirect(home_url());
         exit;
     }
     add_filter('redirect_canonical', 'my_theme_disable_author_enumeration', 10, 2);
@@ -232,7 +232,7 @@ if (!is_admin()) {
 
 function my_theme_disable_author_enumeration($redirect, $request) {
     if (preg_match('/\?author=([0-9]*)(\/*)/i', $request)) {
-        wp_redirect(home_url());
+        wp_safe_redirect(home_url());
         exit;
     }
     return $redirect;
@@ -533,12 +533,15 @@ add_filter('template_include', function ($template) {
     }
 
     $post_id = get_queried_object_id();
+    // 表示するテンプレートを選ぶだけでデータは変更しないため、nonceの検証は不要
+    // phpcs:disable WordPress.Security.NonceVerification.Recommended
     if (!$post_id) {
         $post_id = isset($_GET['preview_id']) ? (int) $_GET['preview_id'] : 0;
     }
     if (!$post_id) {
         $post_id = isset($_GET['p']) ? (int) $_GET['p'] : 0;
     }
+    // phpcs:enable WordPress.Security.NonceVerification.Recommended
     if (!$post_id || get_post_type($post_id) !== 'page') {
         return $template;
     }
