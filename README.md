@@ -231,8 +231,25 @@ PR作成時と `main`・`feature/update-wp` へのpush時に、CIがパスワー
 2. ファイルから削除し、環境変数などに移します
 3. ジョブのサマリーに出る `Fingerprint` を、ルートの `.gitleaksignore` に1行ずつ追加します（誤検知の場合は、この手順だけ行います）
 
+### PHPのセキュリティ検査（PHPCS / Semgrep）
+同じタイミングで、ビルド後のテーマ（`htdocs_wp/wp/wp-content/themes`）を検査します。`src/` を変更したら、`npm run build:wp` の結果も一緒にコミットしてください。テーマの場所を変えた場合は、`.github/workflows/wp-theme-security.yml` の `THEME_DIR` も変更します。
+
+- **PHPCS**: エスケープ漏れや入力値の未検証などを検出します（PRは変更したPHPファイルだけ）。最初は報告だけの設定です（構文エラーは常に失敗）。既存の指摘を直し終えたら、GitHubの Variables に `PHPCS_FAIL_ON` を `error` で登録すると、CIが失敗するようになります
+- **Semgrep**: SQLインジェクションなど、危険な値の流れを検出します。検出が1件でもあれば失敗します
+
+```bash
+# PHPCSをローカルで実行（PHPとComposerが必要。composer install は初回のみ）
+(cd .github/tools && composer install)
+.github/tools/vendor/bin/phpcs --standard=phpcs.xml.dist htdocs_wp/wp/wp-content/themes
+
+# 検査ツールの更新（Dependabotの対象外なので、ときどき実行して composer.lock をコミット）
+(cd .github/tools && composer update)
+```
+
+誤検知は、該当行に理由を付けて除外します（PHPCS: `// phpcs:ignore ルール名 -- 理由`、Semgrep: `// nosemgrep: ルールID`）。
+
 ### ワークフローの検査（actionlint / zizmor）
-gitleaksと同じタイミングで、`.github/workflows/` の書き間違いと安全性の問題（SHAで固定していないAction、脆弱性が公表されたActionなど）を検査します。問題がないと判断したzizmorの指摘は、該当行の末尾に `# zizmor: ignore[ルール名]` を付け、直前の行に理由を書いて除外します。
+同じタイミングで、`.github/workflows/` の書き間違いと安全性の問題（SHAで固定していないAction、脆弱性が公表されたActionなど）を検査します。問題がないと判断したzizmorの指摘は、該当行の末尾に `# zizmor: ignore[ルール名]` を付け、直前の行に理由を書いて除外します。
 
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
