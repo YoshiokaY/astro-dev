@@ -222,6 +222,15 @@ bash .github/scripts/theme-hygiene.sh   # ローカルで実行（PR作成時は
 - **社内ドメインなどを禁止する**（任意）: GitHubの Settings → Secrets and variables → Actions → **Secrets** に `HYGIENE_INTERNAL_PATTERNS` を登録します（1行1正規表現。例: `example\.co\.jp`）
 - **報告だけにする**: 同じ画面の **Variables** に `HYGIENE_FAIL_ON` を `never` で登録します
 
+### 秘密情報の検査（gitleaks）
+PR作成時と `main`・`feature/update-wp` へのpush時に、CIがパスワードやAPIキーの混入を検査します（PRはそのPRのコミット、pushは全履歴）。設定は `.gitleaks.toml` です。
+
+検出されたときは、次の順で対応します。
+
+1. **本物の秘密情報なら、まず無効化します**（パスワードの変更・キーの再発行）。ファイルから消しても、Gitの履歴には残ります
+2. ファイルから削除し、環境変数などに移します
+3. ジョブのサマリーに出る `Fingerprint` を、ルートの `.gitleaksignore` に1行ずつ追加します（誤検知の場合は、この手順だけ行います）
+
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
 npm run test:a11y:setup     # 初回のみ: ブラウザのインストール

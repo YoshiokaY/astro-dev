@@ -1,6 +1,7 @@
 # WordPressテーマのセキュリティ・衛生チェック
 #
 #   hygiene  含めてはいけないファイル、デバッグコード、仮データ、社内ドメイン、画像の位置情報
+#   secrets  gitleaks による秘密情報の検出（PRはそのPRのコミットだけ、pushは全履歴）
 #
 # リポジトリの設定（Settings > Secrets and variables > Actions）
 #   Secrets   HYGIENE_INTERNAL_PATTERNS  社内ドメイン・社員アドレスなどの禁止パターン（1行1正規表現・任意）
@@ -21,6 +22,11 @@ permissions: {}
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # バージョンを上げるときは、ハッシュも公式の checksums.txt の値に合わせて更新する
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 
 jobs:
   hygiene:
@@ -45,3 +51,60 @@ jobs:
           HYGIENE_INTERNAL_PATTERNS: ${{ secrets.HYGIENE_INTERNAL_PATTERNS }}
           HYGIENE_FAIL_ON: ${{ vars.HYGIENE_FAIL_ON || 'error' }}
         run: bash .github/scripts/theme-hygiene.sh
+
+  secrets:
+    name: 秘密情報（gitleaks）
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks をインストール（ハッシュ検証つき）
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          tar xzf "${tarball}" gitleaks
+
+      - name: 秘密情報を検査
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          opts=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            opts+=("--log-opts=${BASE_SHA}..HEAD")
+            scope="このPRのコミット"
+          else
+            scope="全履歴"
+          fi
+          set +e
+          ./gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 \
+            --report-format json --report-path gitleaks.json "${opts[@]}" .
+          rc=$?
+          set -e
+          count=$(jq 'length' gitleaks.json 2>/dev/null || echo 0)
+          # 検出がないのに失敗した場合は、設定ファイルの誤りなど（gitleaksはどちらも終了コード1を返す）
+          if [ "$rc" -ne 0 ] && [ "$count" = "0" ]; then
+            echo "::error title=gitleaks の実行エラー::検査を実行できませんでした。.gitleaks.toml の書き方と、上のログを確認してください"
+            echo "## 🔑 秘密情報（gitleaks）: 実行エラーのため検査できませんでした" >> "$GITHUB_STEP_SUMMARY"
+            exit "$rc"
+          fi
+          jq -r '.[] | "::error file=\(.File),line=\(.StartLine),title=gitleaks: \(.RuleID)::\(.Description)（コミット \(.Commit[0:7])）。値を無効化（パスワード変更など）してから削除し、Fingerprint を .gitleaksignore に追加してください"' gitleaks.json 2>/dev/null || true
+          {
+            echo "## 🔑 秘密情報（gitleaks）"
+            echo
+            echo "検査範囲: ${scope} / 検出: ${count}件"
+            if [ "${count}" != "0" ]; then
+              echo
+              echo "| ルール | ファイル | コミット | Fingerprint |"
+              echo "|---|---|---|---|"
+              jq -r '.[] | "| \(.RuleID) | `\(.File):\(.StartLine)` | \(.Commit[0:7]) | `\(.Fingerprint)` |"' gitleaks.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

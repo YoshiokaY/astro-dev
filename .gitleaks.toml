@@ -1,0 +1,80 @@
+# gitleaks 設定（WordPressテーマ向け）
+# 標準ルール（AWS・GitHub・Stripe・秘密鍵など100種以上）に、WordPress固有のルールを追加しています。
+# 誤検知の除外は、ここの allowlists か .gitleaksignore（検出結果の Fingerprint を1行ずつ）で行います。
+
+title = "WordPress theme gitleaks config"
+
+[extend]
+useDefault = true
+
+# --- wp-config.php のDBパスワード（文字列で直書きされているもの） ---
+[[rules]]
+id = "wp-db-password"
+description = "wp-config.php に直書きされたDBパスワード"
+regex = '''define\(\s*['"]DB_PASSWORD['"]\s*,\s*['"]([^'"]{4,})['"]\s*\)'''
+secretGroup = 1
+keywords = ["db_password"]
+
+# --- wp-config.php の認証用ソルト・キー ---
+[[rules]]
+id = "wp-auth-salt"
+description = "wp-config.php の認証用ソルト・キー"
+regex = '''define\(\s*['"](?:AUTH|SECURE_AUTH|LOGGED_IN|NONCE)_(?:KEY|SALT)['"]\s*,\s*['"]([^'"]{20,})['"]\s*\)'''
+secretGroup = 1
+keywords = ["auth_key", "auth_salt", "logged_in_key", "logged_in_salt", "nonce_key", "nonce_salt"]
+  [[rules.allowlists]]
+  regexes = ['''(?i)put your unique phrase here''']
+
+# --- .env / 設定ファイルの PASSWORD・SECRET・TOKEN 系の値 ---
+[[rules]]
+id = "env-credential"
+description = ".env・docker-compose・設定ファイルに書かれたパスワード／シークレット"
+regex = '''(?im)^\s*(?:export\s+)?[A-Z0-9_]*(?:PASSWORD|PASSWD|SECRET|TOKEN|API_KEY|APIKEY|PRIVATE_KEY)[A-Z0-9_]*\s*[=:]\s*['"]?([^\s'"#]{6,})['"]?'''
+secretGroup = 1
+keywords = ["password", "passwd", "secret", "token", "api_key", "apikey", "private_key"]
+  [[rules.allowlists]]
+  description = "環境変数の参照やプレースホルダは除外"
+  regexes = [
+    '''^\$\{''',
+    '''^\$[A-Z_]''',
+    '''(?i)^(?:changeme|change_me|your[_-]?\w*|xxx+|\*{3,}|null|none|true|false|example\w*)$''',
+  ]
+  [[rules.allowlists]]
+  description = "ローカルDocker環境の定番の初期値（.env.example のサンプル値など、秘密ではないもの）。チームの初期値に合わせて調整"
+  regexes = [
+    '''^(?:password|wppassword|wp_password|rootpassword|root|admin|admin123|123456789|secret|wordpress)$''',
+  ]
+
+# --- URLに埋め込まれた認証情報（https://user:pass@host） ---
+[[rules]]
+id = "url-credential"
+description = "URLに埋め込まれたユーザー名・パスワード"
+regex = '''(?i)\b(?:https?|ftp|ftps|sftp|mysql|postgres(?:ql)?)://[^\s/:@'"]+:([^\s/@'"]{4,})@[^\s/'"]+'''
+secretGroup = 1
+keywords = ["://"]
+
+# --- 接続情報ファイル（中身を問わずファイルの存在で検出） ---
+[[rules]]
+id = "ftp-client-config"
+description = "FTP/SFTPクライアントの接続情報ファイル"
+path = '''(?:^|/)(?:sftp-config\.json|\.vscode/sftp\.json|\.ftpconfig|[^/]*filezilla[^/]*\.xml)$'''
+
+# --- 全体の除外 ---
+[[allowlists]]
+description = "ロックファイル・ビルド生成物"
+paths = [
+  '''(?:^|/)(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|composer\.lock)$''',
+  '''\.min\.(?:js|css)$''',
+  '''\.map$''',
+]
+
+[[allowlists]]
+description = "外部プラグイン（同梱のサンプルや公開鍵で誤検知するため）。自作プラグインを置く場合は、除外を外部のものだけに絞る"
+paths = ['''^public/wp/wp-content/plugins/''']
+
+[[allowlists]]
+description = "ドキュメント上の例示値"
+regexTarget = "match"
+regexes = [
+  '''(?i)example\.(?:com|org|net|jp)''',
+]
