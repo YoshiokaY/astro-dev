@@ -1,6 +1,4 @@
-// @ts-ignore - Viteが実行時に置き換える
 const WP_API_URL = import.meta.env.WP_API_URL || "";
-// @ts-ignore - Viteが実行時に置き換える
 const AUTH_TOKEN = import.meta.env.WP_AUTH_TOKEN || "";
 
 /** WP REST API エンドポイントが設定されているか */

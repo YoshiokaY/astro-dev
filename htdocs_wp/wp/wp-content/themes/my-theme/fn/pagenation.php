@@ -15,6 +15,8 @@
  *     @type int    $end_size   先頭・末尾に常に表示するページ番号数（デフォルト: 1）
  *     @type string $prev_text  前ページリンクのテキスト
  *     @type string $next_text  次ページリンクのテキスト
+ *     @type string $prev_label 前ページリンクの読み上げ名（表示テキストを含めること）
+ *     @type string $next_label 次ページリンクの読み上げ名（表示テキストを含めること）
  *     @type string $first_text 最初のページリンクのテキスト
  *     @type string $last_text  最後のページリンクのテキスト
  *     @type bool   $show_first_last 最初/最後リンクを表示するか（デフォルト: true）
@@ -31,8 +33,10 @@ function my_theme_pagination($args = array()) {
     $args = wp_parse_args($args, array(
         'mid_size'         => 1,
         'end_size'         => 1,
-        'prev_text'        => '<span aria-label="前のページを表示する">prev</span>',
-        'next_text'        => '<span aria-label="次のページを表示する">next</span>',
+        'prev_text'        => 'prev',
+        'next_text'        => 'next',
+        'prev_label'       => 'prev（前のページを表示する）',
+        'next_label'       => 'next（次のページを表示する）',
         'first_text'       => '最初',
         'last_text'        => '最後',
         'show_first_last'  => true,
@@ -42,7 +46,9 @@ function my_theme_pagination($args = array()) {
     $show_first_last = $args['show_first_last'];
     $first_text      = $args['first_text'];
     $last_text       = $args['last_text'];
-    unset($args['show_first_last'], $args['first_text'], $args['last_text']);
+    $prev_label      = $args['prev_label'];
+    $next_label      = $args['next_label'];
+    unset($args['show_first_last'], $args['first_text'], $args['last_text'], $args['prev_label'], $args['next_label']);
 
     $args['type'] = 'array';
     $links = paginate_links($args);
@@ -62,8 +68,13 @@ function my_theme_pagination($args = array()) {
     // paginate_links の各リンクにクラスを付与
     foreach ($links as $link) {
         $modifier = '';
-        if (strpos($link, 'prev') !== false)         $modifier = ' -prev';
-        elseif (strpos($link, 'next') !== false)      $modifier = ' -next';
+        if (strpos($link, 'prev') !== false) {
+            $modifier = ' -prev';
+            $link = str_replace('<a ', '<a aria-label="' . esc_attr($prev_label) . '" ', $link);
+        } elseif (strpos($link, 'next') !== false) {
+            $modifier = ' -next';
+            $link = str_replace('<a ', '<a aria-label="' . esc_attr($next_label) . '" ', $link);
+        }
         elseif (strpos($link, 'current') !== false)   $modifier = ' -current';
         elseif (strpos($link, 'dots') !== false) {
             $modifier = ' -dots';

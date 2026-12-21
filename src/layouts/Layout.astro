@@ -28,7 +28,9 @@ const { page } = Astro.props;
 
 <!doctype html>
 <html dir="ltr" lang="ja">
-  <Head site={common.head} page={page} />
+  <Head site={common.head} page={page}>
+    <slot name="head" />
+  </Head>
   <body class={"page-" + page.slug}>
     <BeginBody />
     <Header

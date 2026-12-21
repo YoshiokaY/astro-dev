@@ -28,7 +28,7 @@ const page = {
 
 const breadcrumbs = [
   { txt: "ホーム", link: "/" },
-  { txt: "ニュース", link: "/sample/" },
+  { txt: "ニュース", link: "/news/" },
   { txt: post.ttl, link: `/news/${post.slug}/` },
 ];
 
@@ -39,7 +39,7 @@ function formatDate(dateStr: string) {
 ---
 
 <Layout page={page}>
-  <meta name="wp-template" content="single-news" />
+  <meta slot="head" name="wp-template" content="single-news" />
   <div class="contentInner">
     <article class="p_news">
       <nav class="breadcrumbs" aria-label="パンくずリスト">

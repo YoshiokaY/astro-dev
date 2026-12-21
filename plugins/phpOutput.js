@@ -283,6 +283,9 @@ function cleanHeadContent(headContent) {
   // titleタグを削除（wp_head()で出力）
   cleaned = cleaned.replace(/<title>[\s\S]*?<\/title>/gi, "");
 
+  // wp-template metaタグを削除（テンプレート判定用の目印のため出力しない）
+  cleaned = cleaned.replace(/<meta\s+name=["']wp-template["'][^>]*>/gi, "");
+
   // 空行を整理
   cleaned = cleaned.replace(/^\s*\n/gm, "");
 
