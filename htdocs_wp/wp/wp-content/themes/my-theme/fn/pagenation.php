@@ -96,7 +96,8 @@ function my_theme_pagination($args = array()) {
     printf(
         '<nav class="c_pager" aria-label="%s"><ol class="c_pager_list">%s</ol></nav>',
         esc_attr($args['screen_reader_text']),
-        $items
+        // リンクのURLと文字は、上の sprintf と paginate_links() の中でエスケープ済み
+        $items // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
     );
 }
 

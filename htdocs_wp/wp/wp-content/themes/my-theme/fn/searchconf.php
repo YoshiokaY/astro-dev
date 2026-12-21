@@ -23,7 +23,8 @@ add_action('pre_get_posts', 'my_theme_search_filter');
  * 空文字・空白のみの検索を無効化（結果0件として処理）
  */
 function my_theme_search_no_results() {
-    if (isset($_GET['s']) && preg_match('/^[\s\x{3000}]*$/u', $_GET['s'])) {
+    // 検索語はWordPressが解析済みの値を使う（?s[]=x のような配列は空文字として扱われる）
+    if (is_search() && preg_match('/^[\s\x{3000}]*$/u', (string) get_query_var('s'))) {
         global $wp_query;
         $wp_query->init();
         $wp_query->is_search = true;

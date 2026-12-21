@@ -398,6 +398,9 @@ async function adjustAssetFiles(outputDir) {
   }
 }
 
+// アセットパスの先頭に付けるPHP（テーマのURL）
+const THEME_URI = "<?= esc_url(get_template_directory_uri()) ?>";
+
 /**
  * HTMLファイル内のアセットパスを調整
  */
@@ -406,7 +409,7 @@ function adjustAssetPathsForWordPress(content) {
   content = content.replace(/(<img[^>]*\s)src=["']([^"']+)["']/gi, (match, before, src) => {
     if (isExternalUrl(src) || isBase64Uri(src) || src.includes("<?")) return match;
     const clean = src.replace(/^\//, "").replace(/^wp\/wp-content\/themes\/my-theme\//, "");
-    return `${before}src="<?= get_template_directory_uri() ?>/${clean}"`;
+    return `${before}src="${THEME_URI}/${clean}"`;
   });
 
   // srcset属性
@@ -420,7 +423,7 @@ function adjustAssetPathsForWordPress(content) {
         const descriptor = parts.slice(1).join(" ");
         if (isExternalUrl(srcPath) || isBase64Uri(srcPath) || srcPath.includes("<?")) return trimmed;
         const clean = srcPath.replace(/^\//, "").replace(/^wp\/wp-content\/themes\/my-theme\//, "");
-        const adjustedPath = `<?= get_template_directory_uri() ?>/${clean}`;
+        const adjustedPath = `${THEME_URI}/${clean}`;
         return descriptor ? `${adjustedPath} ${descriptor}` : adjustedPath;
       })
       .join(", ");
@@ -431,14 +434,14 @@ function adjustAssetPathsForWordPress(content) {
   content = content.replace(/(<link[^>]*\s)href=["']([^"']+\.css)["']/gi, (match, before, href) => {
     if (isExternalUrl(href) || isBase64Uri(href) || href.includes("<?")) return match;
     const clean = href.replace(/^\//, "").replace(/^wp\/wp-content\/themes\/my-theme\//, "");
-    return `${before}href="<?= get_template_directory_uri() ?>/${clean}"`;
+    return `${before}href="${THEME_URI}/${clean}"`;
   });
 
   // script要素のsrc属性
   content = content.replace(/(<script[^>]*\s)src=["']([^"']+\.js)["']/gi, (match, before, src) => {
     if (isExternalUrl(src) || isBase64Uri(src) || src.includes("<?")) return match;
     const clean = src.replace(/^\//, "").replace(/^wp\/wp-content\/themes\/my-theme\//, "");
-    return `${before}src="<?= get_template_directory_uri() ?>/${clean}"`;
+    return `${before}src="${THEME_URI}/${clean}"`;
   });
 
   return content;

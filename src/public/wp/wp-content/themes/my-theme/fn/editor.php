@@ -256,11 +256,10 @@ add_filter( 'manage_posts_columns', 'customize_manage_posts_columns' );
 // サムネイル画像表示
 function customize_manage_posts_custom_column($column_name, $post_id) {
   if ( 'thumbnail' == $column_name) {
-      $thum = get_the_post_thumbnail($post_id, 'small', array( 'style'=>'width:100px;height:auto;' ));
-      if ( $thum ) {
-          echo $thum;
+      if ( has_post_thumbnail($post_id) ) {
+          echo get_the_post_thumbnail($post_id, 'small', array( 'style'=>'width:100px;height:auto;' ));
       } else {
-          echo __('None');
+          echo esc_html__('None');
       }
   }
 }
@@ -297,11 +296,11 @@ function meta_box_change_radio( $post, $box ) {
       $args = $box['args'];
   }
   $r = wp_parse_args( $args, $defaults );
-  $tax_name = esc_attr( $r['taxonomy'] );
+  $tax_name = $r['taxonomy'];
   $taxonomy = get_taxonomy( $r['taxonomy'] );
-echo '<div id="'.$tax_name.'-all" class="tabs-panel">';
+echo '<div id="'.esc_attr($tax_name).'-all" class="tabs-panel">';
 $name = ( $tax_name == 'category' ) ? 'post_category' : 'tax_input['.$tax_name.']';
-echo "<input type='hidden' name='{$name}[]' value='0' />";
+echo '<input type="hidden" name="'.esc_attr($name).'[]" value="0" />';
 $terms = get_terms( $tax_name, array( 'get' => 'all' , 'orderby' => 'id', 'order' => 'ASC' ) );   //並び順は自由に
 $select_terms = get_the_terms($post->ID,$tax_name);
 $selected_id = '';
@@ -312,27 +311,27 @@ if( $select_terms ){
 // あらかじめチェックを入れたいカテゴリーIDを指定
 $pre_checked_category_id = 1; // 例：カテゴリーIDが15の場合
 
-echo '<ul id="'.$tax_name.'checklist" data-wp-lists="list:.'.$tax_name.'" class="categorychecklist form-no-clear">';
+echo '<ul id="'.esc_attr($tax_name).'checklist" data-wp-lists="list:.'.esc_attr($tax_name).'" class="categorychecklist form-no-clear">';
   foreach( $terms as $term ){
   $id = "popular-$tax_name-$term->term_id";
-  $selected = ''; // 初期化
+  $is_checked = false; // 初期化
 
   // 投稿に紐づいているカテゴリーがあればそのカテゴリーだけチェック
   if($selected_id) {
     if ($selected_id == $term->term_id) {
-        $selected = 'checked="checked"';
+        $is_checked = true;
     }
     // 投稿に紐づいているカテゴリーがない場合はあらかじめチェックを入れたいカテゴリーだけチェック
   } else {
     if($term->term_id == $pre_checked_category_id) {
-      $selected = 'checked="checked"';
+      $is_checked = true;
     }
   }
-  // 上記いずれかの条件に合致した場合のみ $selected を上書きする
+  // 上記いずれかの条件に合致した場合のみ $is_checked を上書きする
 
-  echo '<li id="'.$id.'" class="popular-category">';
+  echo '<li id="'.esc_attr($id).'" class="popular-category">';
   echo '<label class="selectit">';
-  echo '<input id="in-'.$id.'" type="radio" '.$selected.' value="'.(int) $term->term_id.'" name="tax_input['.$tax_name.'][]"/>';
+  echo '<input id="in-'.esc_attr($id).'" type="radio" '.checked($is_checked, true, false).' value="'.(int) $term->term_id.'" name="tax_input['.esc_attr($tax_name).'][]"/>';
   echo esc_html( apply_filters( 'the_category', $term->name, '', '' ) );
   echo '</label>';
   echo '</li>';
@@ -351,7 +350,7 @@ function meta_box_change_select( $post, $box ) {
       $args = $box['args'];
   }
   $r = wp_parse_args( $args, $defaults );
-  $tax_name = esc_attr( $r['taxonomy'] );
+  $tax_name = $r['taxonomy'];
   $terms = get_terms( $tax_name, array( 'get' => 'all' , 'orderby' => 'id', 'order' => 'ASC' ) );    //並び順は自由に
   $select_terms = get_the_terms( $post->ID,$tax_name );
 
@@ -365,29 +364,29 @@ function meta_box_change_select( $post, $box ) {
   }
 
   // post_tagの場合は複数選択可能に
-  $multiple = ( $tax_name === 'post_tag' ) ? 'multiple' : '';
-  $size = ( $tax_name === 'post_tag' ) ? 'size="10"' : '';
-
-  echo '<select id="cat_name" name="tax_input['.$tax_name.'][]" '.$multiple.' '.$size.' style="width:100%;">';
+  echo '<select id="cat_name" name="tax_input['.esc_attr($tax_name).'][]" '.( $tax_name === 'post_tag' ? 'multiple size="10"' : '' ).' style="width:100%;">';
   foreach( $terms as $term ){
       // post_tagの場合はスラッグを、それ以外はterm_idを使用
       $value = ( $tax_name === 'post_tag' ) ? $term->slug : $term->term_id;
-      $selected = in_array( $value, $selected_values ) ? 'selected="selected"' : '';
-      echo '<option value="'.esc_attr( $value ).'" '.$selected.'>'.esc_html( $term->name ).'</option>';
+      echo '<option value="'.esc_attr( $value ).'" '.selected( in_array( $value, $selected_values ), true, false ).'>'.esc_html( $term->name ).'</option>';
   }
   echo '</select>';
 }
 
 /*-------------------------------------------*/
 /* カスタムフィールドもプレビューできるようにする
+/* （プレビュー用の値の保存はACFが行うため、ここでは読み込みだけを切り替える）
 /*-------------------------------------------*/
 function get_preview_id($postId) {
   global $post;
   $previewId = 0;
-  if ( isset($_GET['preview'])
-          && ($post->ID == $postId)
-              && $_GET['preview'] == true
-                  &&  ($postId == url_to_postid($_SERVER['REQUEST_URI']))
+  // 表示する値を選ぶだけでデータは変更しないため、nonceの検証は不要
+  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+  if ( !empty($_GET['preview'])
+          && $post
+              && ($post->ID == $postId)
+                  && isset($_SERVER['REQUEST_URI'])
+                      && ($postId == url_to_postid(esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']))))
       ) {
       $preview = wp_get_post_autosave($postId);
       if ($preview != false) { $previewId = $preview->ID; }
@@ -403,26 +402,6 @@ add_filter('get_post_metadata', function($meta_value, $post_id, $meta_key, $sing
   }
   return $meta_value;
 }, 10, 4);
-
-add_action('wp_insert_post', function ($postId) {
-  global $wpdb;
-  if (wp_is_post_revision($postId)) {
-      if (isset($_POST['fields']) && count($_POST['fields']) != 0) {
-          foreach ($_POST['fields'] as $key => $value) {
-              $field = get_field($key);
-              if ( !isset($field['name']) || !isset($field['key']) ) continue;
-              if (count(get_metadata('post', $postId, $field['name'], $value)) != 0) {
-                  update_metadata('post', $postId, $field['name'], $value);
-                  update_metadata('post', $postId, "_" . $field['name'], $field['key']);
-              } else {
-                  add_metadata('post', $postId, $field['name'], $value);
-                  add_metadata('post', $postId, "_" . $field['name'], $field['key']);
-              }
-          }
-      }
-      do_action('save_preview_postmeta', $postId);
-  }
-});
 
 /*-------------------------------------------*/
 /* 拡張エディターにクラスを追加する
