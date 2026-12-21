@@ -321,7 +321,7 @@ npm run watch
 |---|---|
 | `src/pages/index.astro` | `front-page.php` |
 | `src/pages/{slug}/index.astro` | `page-{slug}.php` |
-| `<meta name="wp-template" content="single-news">` を含むページ | `single-news.php`（メタタグ指定が優先） |
+| `<meta slot="head" name="wp-template" content="single-news">` を含むページ | `single-news.php`（メタタグ指定が優先） |
 | 最初の完全なHTML文書 | `header.php` / `footer.php` に自動分割 |
 
 - アセットパスは `get_template_directory_uri()` ベースに自動書き換えされます
