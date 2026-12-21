@@ -292,9 +292,35 @@ function cleanHeadContent(headContent) {
   return cleaned.trim();
 }
 
+// WordPress側で読み込むJSの <script>（共通: common.astro.js、ページ専用: page-○○.astro.js）
+// src の中に PHPタグ <?= … ?> を含むので、その中の > は読み飛ばす
+const ENQUEUED_SCRIPT =
+  /<script\b(?:<\?[\s\S]*?\?>|[^>])*?\ssrc=["']((?:<\?[\s\S]*?\?>|[^"'>])*\/js\/(common|page-[^"'/>]+)\.astro\.js)["'](?:<\?[\s\S]*?\?>|[^>])*>\s*<\/script>\s*/gi;
+
+/**
+ * ページ専用のJS（src/pages の .astro に書いた <script>）を読み込むPHPを生成
+ * </footer> より後ろに出力されるため、テンプレートの本文には含まれない
+ */
+function generatePageScripts(content) {
+  const scripts = [...content.matchAll(ENQUEUED_SCRIPT)].filter(([, , name]) => name !== "common");
+  if (scripts.length === 0) return "";
+
+  const quote = (value) => `'${value.replace(/[\\']/g, "\\$&")}'`;
+  const lines = scripts.map(([, src, name]) => {
+    const filePath = src.replace(/^<\?[\s\S]*?\?>/, "").replace(/^\/?/, "/");
+    return `    wp_enqueue_script_module(${quote(`my-theme-${name}`)}, get_template_directory_uri() . ${quote(filePath)}, array(), wp_get_theme()->get('Version'));`;
+  });
+
+  return `// ページ専用のJS（共通JSの後に読み込む）
+add_action('wp_enqueue_scripts', function () {
+${lines.join("\n")}
+}, 20);
+`;
+}
+
 /**
  * footer.php を生成
- * <footer> 〜 </html> + wp_footer()（共通JSのタグは除く）
+ * <footer> 〜 </html> + wp_footer()（共通JS・ページ専用JSのタグは除く）
  */
 async function generateFooterPhp(content, outputDir, logger) {
   const footerMatch = content.match(/(<footer[\s\S]*)$/i);
@@ -309,9 +335,9 @@ async function generateFooterPhp(content, outputDir, logger) {
   footerContent = footerContent.replace(/<\/body>/i, "");
   footerContent = footerContent.replace(/<\/html>/i, "");
 
-  // 共通JSは functions.php の wp_enqueue_script_module() で読み込むため、二重に実行されないように削除
-  // （src の中に PHPタグ <?= … ?> を含むので、その中の > は読み飛ばす）
-  footerContent = footerContent.replace(/<script\b(?:<\?[\s\S]*?\?>|[^>])*\/js\/common\.astro\.js["'](?:<\?[\s\S]*?\?>|[^>])*>\s*<\/script>\s*/gi, "");
+  // 共通JSは functions.php、ページ専用のJSは各テンプレートで読み込むため、
+  // 二重の実行や、ほかのページへの混入を防ぐために削除
+  footerContent = footerContent.replace(ENQUEUED_SCRIPT, "");
 
   const footerPhp = `${footerContent.trim()}
 <?php wp_footer(); ?>
@@ -348,6 +374,9 @@ function extractPageContent(content, templateName = null) {
 
   const mainContent = content.substring(headerEndIndex + "</header>".length, footerStartIndex).trim();
 
+  // ページ専用のJS（ある場合のみ）
+  const pageScripts = generatePageScripts(content.substring(footerStartIndex));
+
   // Template Nameヘッダー（page-{slug}.phpの場合のみ）
   const templateHeader = templateName
     ? `<?php
@@ -356,8 +385,11 @@ function extractPageContent(content, templateName = null) {
  *
  * @package MyTheme
  */
-get_header(); ?>`
-    : `<?php get_header(); ?>`;
+${pageScripts}get_header(); ?>`
+    : pageScripts
+      ? `<?php
+${pageScripts}get_header(); ?>`
+      : `<?php get_header(); ?>`;
 
   return `${templateHeader}
 
