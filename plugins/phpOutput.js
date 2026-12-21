@@ -294,7 +294,7 @@ function cleanHeadContent(headContent) {
 
 /**
  * footer.php を生成
- * <footer> 〜 </html> + wp_footer()
+ * <footer> 〜 </html> + wp_footer()（共通JSのタグは除く）
  */
 async function generateFooterPhp(content, outputDir, logger) {
   const footerMatch = content.match(/(<footer[\s\S]*)$/i);
@@ -308,6 +308,10 @@ async function generateFooterPhp(content, outputDir, logger) {
   // </body>と</html>を削除
   footerContent = footerContent.replace(/<\/body>/i, "");
   footerContent = footerContent.replace(/<\/html>/i, "");
+
+  // 共通JSは functions.php の wp_enqueue_script_module() で読み込むため、二重に実行されないように削除
+  // （src の中に PHPタグ <?= … ?> を含むので、その中の > は読み飛ばす）
+  footerContent = footerContent.replace(/<script\b(?:<\?[\s\S]*?\?>|[^>])*\/js\/common\.astro\.js["'](?:<\?[\s\S]*?\?>|[^>])*>\s*<\/script>\s*/gi, "");
 
   const footerPhp = `${footerContent.trim()}
 <?php wp_footer(); ?>

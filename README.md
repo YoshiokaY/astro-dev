@@ -366,6 +366,7 @@ npm run watch
 
 - アセットパスは `get_template_directory_uri()` ベースに自動書き換えされます
 - `style.css` への `<link>` は削除されます（`functions.php` の `wp_head()` 経由で読み込み）
+- 共通JS（`common.astro.js`）の `<script>` は `footer.php` から削除されます（`functions.php` の `wp_enqueue_script_module()` で読み込み）
 
 ### 手作りテンプレートの優先
 
