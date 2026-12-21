@@ -26,9 +26,10 @@ jobs:
     steps:
       # リポジトリのチェックアウト
       - name: Checkout code
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0 # 全履歴を取得（変更ファイルの検出用）
+          persist-credentials: false # 認証情報を後続のステップに残さない
 
       # Node.jsのセットアップ（ローカルと同じバージョン）
       - name: Setup Node.js
@@ -40,14 +41,21 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      # 変更されたファイルの検出（オプション）
+      # 変更されたファイルの検出（削除のみの変更は対象外）
       - name: Get changed files
         id: changed-files
-        uses: tj-actions/changed-files@2d756ea4c53f7f6b397767d8723b3a10a9f35bf2 # v44
-        with:
-          files: |
-            src/**/*.{js,ts,scss}
-            htdocs/**/*.html
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files=$(git diff --name-only --diff-filter=ACMR "${BASE_SHA}...HEAD" -- \
+            ':(glob)src/**/*.js' ':(glob)src/**/*.ts' ':(glob)src/**/*.scss' ':(glob)htdocs/**/*.html')
+          if [ -n "$files" ]; then
+            echo "$files"
+            echo "any_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "対象ファイルの変更はありません"
+            echo "any_changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # JavaScript/TypeScriptのリント
       - name: Run ESLint
@@ -57,7 +65,7 @@ jobs:
 
       # ESLintのレポート生成
       - name: ESLint Report
-        uses: reviewdog/action-eslint@556a3fdaf8b4201d4d74d406013386aa4f7dab96 # v1
+        uses: reviewdog/action-eslint@556a3fdaf8b4201d4d74d406013386aa4f7dab96 # v1.34.0
         with:
           github_token: ${{ secrets.github_token }}
           reporter: github-pr-review
@@ -72,7 +80,7 @@ jobs:
 
       # Stylelintのレポート生成
       - name: Stylelint Report
-        uses: reviewdog/action-stylelint@dd2b435cc6a7c82705307a9dee740c9bbaa10411 # v1
+        uses: reviewdog/action-stylelint@dd2b435cc6a7c82705307a9dee740c9bbaa10411 # v1.30.2
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           reporter: github-pr-review
