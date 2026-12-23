@@ -132,10 +132,10 @@ docker/                     # Docker環境設定（WordPress開発用）
 ### ビルド出力先
 
 ```
-htdocs/                     # 静的ビルド出力（npm run build）
+htdocs/                     # 静的ビルド出力（pnpm run build）
 └── index.html, _assets/ など
 
-htdocs_wp/                  # WPテーマビルド出力（npm run build:wp）
+htdocs_wp/                  # WPテーマビルド出力（pnpm run build:wp）
 └── wp/wp-content/themes/{テーマ名}/
     ├── header.php / footer.php   # 自動分割生成
     ├── front-page.php             # index.html から変換
@@ -171,44 +171,44 @@ pnpm start
 
 ### 基本コマンド
 ```bash
-npm start                # 開発サーバー起動
-npm run build            # 静的ビルド（htdocs/に出力）
-npm run build:wp         # WPテーマビルド（htdocs_wp/に出力）
-npm run preview          # ビルド結果をプレビュー
-npm run watch            # ウォッチビルド + 開発サーバー（WPテーマ開発用）
+pnpm start                # 開発サーバー起動
+pnpm run build            # 静的ビルド（htdocs/に出力）
+pnpm run build:wp         # WPテーマビルド（htdocs_wp/に出力）
+pnpm run preview          # ビルド結果をプレビュー
+pnpm run watch            # ウォッチビルド + 開発サーバー（WPテーマ開発用）
 ```
 
 ### 画像最適化キャッシュ
 ビルドのたびに最適化済み画像をキャッシュ（`node_modules/.cache/image-optimizer/`）し、変更のない画像はエンコードをスキップします。画像を差し替えれば内容ハッシュが変わり自動で再生成されるため、通常は手動操作は不要です。
 
 ```bash
-npm run image:clear      # キャッシュを削除するだけ
-npm run build:fresh      # キャッシュ削除 → 静的ビルドを一から最適化（緊急用）
-npm run build:wp:fresh   # キャッシュ削除 → WPテーマビルドを一から最適化（緊急用）
+pnpm run image:clear      # キャッシュを削除するだけ
+pnpm run build:fresh      # キャッシュ削除 → 静的ビルドを一から最適化（緊急用）
+pnpm run build:wp:fresh   # キャッシュ削除 → WPテーマビルドを一から最適化（緊急用）
 ```
 
 ### WordPress開発コマンド
 ```bash
-npm run setup:new        # 新規WordPress環境を構築（起動 + 初期設定）
-npm run setup:restore    # ダンプファイルから環境を復元
-npm run wp:up            # Dockerコンテナ起動
-npm run wp:down          # Dockerコンテナ停止
-npm run wp:init          # WordPress初期設定（インストール・テーマ有効化・固定ページ作成）
-npm run destroy          # 全データ削除（コンテナ・ボリューム・ビルド成果物）
+pnpm run setup:new        # 新規WordPress環境を構築（起動 + 初期設定）
+pnpm run setup:restore    # ダンプファイルから環境を復元
+pnpm run wp:up            # Dockerコンテナ起動
+pnpm run wp:down          # Dockerコンテナ停止
+pnpm run wp:init          # WordPress初期設定（インストール・テーマ有効化・固定ページ作成）
+pnpm run destroy          # 全データ削除（コンテナ・ボリューム・ビルド成果物）
 ```
 
 ### コード品質管理
 ```bash
 # 全リンター実行
-npm run lint:all         # JavaScript + CSS + HTML
+pnpm run lint:all         # JavaScript + CSS + HTML
 
 # 個別実行
-npm run lint            # JavaScript/TypeScript/Astro
-npm run lint:css        # SCSS
-npm run lint:markup     # HTML/PHP
+pnpm run lint            # JavaScript/TypeScript/Astro
+pnpm run lint:css        # SCSS
+pnpm run lint:markup     # HTML/PHP
 
 # CI用（レポート出力）
-npm run lint:ci             # 全リンターのCI用実行
+pnpm run lint:ci             # 全リンターのCI用実行
 ```
 
 ### WordPressテーマの衛生チェック
@@ -232,7 +232,7 @@ PR作成時と `main`・`feature/update-wp` へのpush時に、CIがパスワー
 3. ジョブのサマリーに出る `Fingerprint` を、ルートの `.gitleaksignore` に1行ずつ追加します（誤検知の場合は、この手順だけ行います）
 
 ### PHPのセキュリティ検査（PHPCS / Semgrep）
-同じタイミングで、ビルド後のテーマ（`htdocs_wp/wp/wp-content/themes`）を検査します。`src/` を変更したら、`npm run build:wp` の結果も一緒にコミットしてください。テーマの場所を変えた場合は、`.github/workflows/wp-theme-security.yml` の `THEME_DIR` も変更します。
+同じタイミングで、ビルド後のテーマ（`htdocs_wp/wp/wp-content/themes`）を検査します。`src/` を変更したら、`pnpm run build:wp` の結果も一緒にコミットしてください。テーマの場所を変えた場合は、`.github/workflows/wp-theme-security.yml` の `THEME_DIR` も変更します。
 
 - **PHPCS**: エスケープ漏れや入力値の未検証などを検出します（PRは変更したPHPファイルだけ）。最初は報告だけの設定です（構文エラーは常に失敗）。既存の指摘を直し終えたら、GitHubの Variables に `PHPCS_FAIL_ON` を `error` で登録すると、CIが失敗するようになります
 - **Semgrep**: SQLインジェクションなど、危険な値の流れを検出します。検出が1件でもあれば失敗します
@@ -253,16 +253,16 @@ PR作成時と `main`・`feature/update-wp` へのpush時に、CIがパスワー
 
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
-npm run test:a11y:setup     # 初回のみ: ブラウザのインストール
-npm run test:a11y           # アクセシビリティテスト実行
-npm run test:a11y:ui        # UIモードで実行
-npm run test:a11y:report    # レポート表示
+pnpm run test:a11y:setup     # 初回のみ: ブラウザのインストール
+pnpm run test:a11y           # アクセシビリティテスト実行
+pnpm run test:a11y:ui        # UIモードで実行
+pnpm run test:a11y:report    # レポート表示
 ```
 
 ### Lighthouse計測
 ```bash
-npm run lighthouse          # 計測してレポートを開く
-npm run lighthouse:ci       # CI用（レポートを開かない）
+pnpm run lighthouse          # 計測してレポートを開く
+pnpm run lighthouse:ci       # CI用（レポートを開かない）
 ```
 
 ## ⚙️ 設定・カスタマイズ
@@ -335,14 +335,14 @@ STATIC_OUTPUT_DIR=htdocs                   # 静的HTML参照先（固定ペー�
 
 ```bash
 # 1. テーマをビルド
-npm run build:wp
+pnpm run build:wp
 
 # 2. WordPress環境を構築（初回のみ）
-npm run setup:new
+pnpm run setup:new
 # → テーマ有効化・固定ページ自動作成まで完了
 
 # 3. ウォッチビルド開始（src変更 → 自動再ビルド → ブラウザリロード）
-npm run watch
+pnpm run watch
 ```
 
 | URL | 内容 |
@@ -373,11 +373,11 @@ npm run watch
 
 `src/public/wp/wp-content/themes/{テーマ名}/` に置いたPHPファイルは、ビルド時にテーマルートへ配置され、**自動生成より優先**されます（同名の自動生成はスキップ）。`functions.php` や `404.php` のほか、自動生成では難しいテンプレートを手書きしたい場合に使用してください。
 
-> このディレクトリは静的ビルド（`npm run build`）では無視され、`htdocs/` には出力されません。
+> このディレクトリは静的ビルド（`pnpm run build`）では無視され、`htdocs/` には出力されません。
 
 ### 固定ページの自動作成
 
-`npm run wp:init`（`setup:new` に含まれる）は、テーマ内の `page-*.php` を検出して同名スラッグの固定ページを自動作成します。ページタイトルは `htdocs/` の静的HTMLの `<h1>` から取得し、取得できない場合はスラッグ名になります。
+`pnpm run wp:init`（`setup:new` に含まれる）は、テーマ内の `page-*.php` を検出して同名スラッグの固定ページを自動作成します。ページタイトルは `htdocs/` の静的HTMLの `<h1>` から取得し、取得できない場合はスラッグ名になります。
 
 
 ## 🛠️ コンポーネント編集ガイド
@@ -406,10 +406,10 @@ npm run watch
 #### 1. 🚀 開発開始
 ```bash
 # セットアップ
-npm install
+pnpm install
 
 # 開発サーバー起動
-npm start
+pnpm start
 ```
 
 #### 2. ⚙️ 環境設定
@@ -466,17 +466,17 @@ src/scss/components/_c_new.scss
 #### 7. ✅ 品質チェック
 ```bash
 # コード品質チェック
-npm run lint:all
+pnpm run lint:all
 
 ```
 
 #### 8. 🚀 デプロイ準備
 ```bash
 # 本番ビルド
-npm run build
+pnpm run build
 
 # プレビュー確認
-npm run preview
+pnpm run preview
 
 # htdocs/ ディレクトリをサーバーにアップロード
 ```
@@ -562,7 +562,7 @@ const { title, description } = Astro.props;
 - **保存先**: `node_modules/.cache/image-optimizer/`（Git管理外）
 - **キャッシュキー**: 元画像の内容ハッシュ + 出力形式・品質を含むため、画像の差し替えや品質設定の変更で自動的に再生成されます
 - **モード別に独立**: WebP変換と画像圧縮はキャッシュを共有しないため、`.env` を切り替えても互いのキャッシュを壊しません
-- **全再最適化**: キャッシュを無視して一からやり直したい場合は `npm run build:fresh`（静的）/ `npm run build:wp:fresh`（WP）を使用します
+- **全再最適化**: キャッシュを無視して一からやり直したい場合は `pnpm run build:fresh`（静的）/ `pnpm run build:wp:fresh`（WP）を使用します
 
 ### スタイル設定
 - **CSS Custom Properties**: `--color-*` 形式で定義されています（例: `--color-prime`）

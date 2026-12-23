@@ -42,7 +42,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: "npm run preview",
+    command: "pnpm run preview",
     url: DEV_BASE_URL,
     reuseExistingServer: !process.env.CI,
   },
