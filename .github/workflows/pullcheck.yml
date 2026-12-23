@@ -37,9 +37,14 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # 依存関係のインストール
+      # pnpmのインストール（ローカルと同じバージョン）
+      # pnpm自体はlockfileで管理できないため、バージョンを固定したうえでzizmorの指摘を除外
+      - name: Install pnpm
+        run: npm install -g pnpm@11.28.8 # zizmor: ignore[adhoc-packages]
+
+      # 依存関係のインストール（pnpm-lock.yaml どおりに入れ、ずれていれば失敗させる）
       - name: Install dependencies
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       # 変更されたファイルの検出（削除のみの変更は対象外）
       - name: Get changed files
@@ -60,7 +65,7 @@ jobs:
       # JavaScript/TypeScriptのリント
       - name: Run ESLint
         if: steps.changed-files.outputs.any_changed == 'true'
-        run: npm run lint
+        run: pnpm run lint
         continue-on-error: true # エラーでも続行
 
       # ESLintのレポート生成
@@ -75,7 +80,7 @@ jobs:
       # SCSSのリント
       - name: Run Stylelint
         if: steps.changed-files.outputs.any_changed == 'true'
-        run: npm run lint:css
+        run: pnpm run lint:css
         continue-on-error: true
 
       # Stylelintのレポート生成
@@ -103,17 +108,27 @@ jobs:
   #     - name: Checkout code
   #       uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
+  #     # Node.jsのセットアップ
+  #     - name: Setup Node.js
+  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+  #       with:
+  #         node-version-file: .node-version
+
+  #     # pnpmのインストール
+  #     - name: Install pnpm
+  #       run: npm install -g pnpm@11.28.8 # zizmor: ignore[adhoc-packages]
+
   #     # 依存関係のインストール
   #     - name: Install dependencies
-  #       run: npm install
+  #       run: pnpm install --frozen-lockfile
 
   #     # Playwrightブラウザのインストール
   #     - name: Install Playwright Browsers
-  #       run: npx playwright install --with-deps
+  #       run: pnpm exec playwright install --with-deps
 
   #     # アクセシビリティテストの実行
   #     - name: Run accessibility tests
-  #       run: npm run test:a11y
+  #       run: pnpm run test:a11y
 
   #     # テスト結果のアップロード（失敗時）
   #     - name: Upload test results
@@ -133,17 +148,27 @@ jobs:
   #     - name: Checkout code
   #       uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
+  #     # Node.jsのセットアップ
+  #     - name: Setup Node.js
+  #       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+  #       with:
+  #         node-version-file: .node-version
+
+  #     # pnpmのインストール
+  #     - name: Install pnpm
+  #       run: npm install -g pnpm@11.28.8 # zizmor: ignore[adhoc-packages]
+
   #     # 依存関係のインストール
   #     - name: Install dependencies
-  #       run: npm install
+  #       run: pnpm install --frozen-lockfile
 
   #     # ビルド実行
   #     - name: Build site
-  #       run: npm run build
+  #       run: pnpm run build
 
   #     # Lighthouse CI実行
   #     - name: Run Lighthouse CI
-  #       run: npm run lighthouse:ci
+  #       run: pnpm run lighthouse:ci
   #       env:
   #         LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 

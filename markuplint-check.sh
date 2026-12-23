@@ -3,7 +3,7 @@
 # markuplint を実行し、エラーがあればPRに表示して失敗させる（警告のみの場合は成功）
 REPORT=markuplint-report.json
 
-if npm run lint:markup:ci; then
+if pnpm run lint:markup:ci; then
     echo "Success: No errors found by markuplint."
     rm -f "$REPORT"
     exit 0
