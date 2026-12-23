@@ -105,18 +105,20 @@ src/
 
 ### 必要な環境
 - Node.js >= 24.15.0
-- npm >= 10.0.0
+- pnpm 11系（ビルドスクリプトの許可設定は `pnpm-workspace.yaml` の `allowBuilds` で管理）
+
+> パッケージ管理はpnpmに統一しています。lockファイルは `pnpm-lock.yaml` のみをコミットしてください。
 
 ### セットアップ
 ```bash
 # 依存関係をインストール
-npm install
+pnpm install
 
 # 環境変数ファイルを作成（初回のみ）
 cp .env.example .env
 
 # 開発サーバー起動
-npm start
+pnpm start
 # → http://localhost:3000 でアクセス
 ```
 
@@ -124,45 +126,45 @@ npm start
 
 ### 基本コマンド
 ```bash
-npm start                # 開発サーバー起動
-npm run build            # 本番ビルド（htdocs/に出力）
-npm run preview          # ビルド結果をプレビュー
+pnpm start                # 開発サーバー起動
+pnpm run build            # 本番ビルド（htdocs/に出力）
+pnpm run preview          # ビルド結果をプレビュー
 ```
 
 ### 画像最適化キャッシュ
 ビルドのたびに最適化済み画像をキャッシュ（`node_modules/.cache/image-optimizer/`）し、変更のない画像はエンコードをスキップします。画像を差し替えれば内容ハッシュが変わり自動で再生成されるため、通常は手動操作は不要です。
 
 ```bash
-npm run image:clear      # キャッシュを削除するだけ
-npm run build:fresh      # キャッシュ削除 → 全画像を一から最適化してビルド（緊急用）
+pnpm run image:clear      # キャッシュを削除するだけ
+pnpm run build:fresh      # キャッシュ削除 → 全画像を一から最適化してビルド（緊急用）
 ```
 
 ### コード品質管理
 ```bash
 # 全リンター実行
-npm run lint:all         # JavaScript + CSS + HTML
+pnpm run lint:all         # JavaScript + CSS + HTML
 
 # 個別実行
-npm run lint            # JavaScript/TypeScript/Astro
-npm run lint:css        # SCSS
-npm run lint:markup     # HTML/PHP
+pnpm run lint            # JavaScript/TypeScript/Astro
+pnpm run lint:css        # SCSS
+pnpm run lint:markup     # HTML/PHP
 
 # CI用（レポート出力）
-npm run lint:ci             # 全リンターのCI用実行
+pnpm run lint:ci             # 全リンターのCI用実行
 ```
 
 ### アクセシビリティテスト（Playwright + axe-core）
 ```bash
-npm run test:a11y:setup     # 初回のみ: ブラウザのインストール
-npm run test:a11y           # アクセシビリティテスト実行
-npm run test:a11y:ui        # UIモードで実行
-npm run test:a11y:report    # レポート表示
+pnpm run test:a11y:setup     # 初回のみ: ブラウザのインストール
+pnpm run test:a11y           # アクセシビリティテスト実行
+pnpm run test:a11y:ui        # UIモードで実行
+pnpm run test:a11y:report    # レポート表示
 ```
 
 ### Lighthouse計測
 ```bash
-npm run lighthouse          # 計測してレポートを開く
-npm run lighthouse:ci       # CI用（レポートを開かない）
+pnpm run lighthouse          # 計測してレポートを開く
+pnpm run lighthouse:ci       # CI用（レポートを開かない）
 ```
 
 ## ⚙️ 設定・カスタマイズ
@@ -243,10 +245,10 @@ VITE_SELF_HOSTED_FONTS=false   # フォント配信（true: セルフホステ�
 #### 1. 🚀 開発開始
 ```bash
 # セットアップ
-npm install
+pnpm install
 
 # 開発サーバー起動
-npm start
+pnpm start
 ```
 
 #### 2. ⚙️ 環境設定
@@ -303,17 +305,17 @@ src/scss/components/_c_new.scss
 #### 7. ✅ 品質チェック
 ```bash
 # コード品質チェック
-npm run lint:all
+pnpm run lint:all
 
 ```
 
 #### 8. 🚀 デプロイ準備
 ```bash
 # 本番ビルド
-npm run build
+pnpm run build
 
 # プレビュー確認
-npm run preview
+pnpm run preview
 
 # htdocs/ ディレクトリをサーバーにアップロード
 ```
@@ -399,7 +401,7 @@ const { title, description } = Astro.props;
 - **保存先**: `node_modules/.cache/image-optimizer/`（Git管理外）
 - **キャッシュキー**: 元画像の内容ハッシュ + 出力形式・品質を含むため、画像の差し替えや品質設定の変更で自動的に再生成されます
 - **モード別に独立**: WebP変換と画像圧縮はキャッシュを共有しないため、`.env` を切り替えても互いのキャッシュを壊しません
-- **全再最適化**: キャッシュを無視して一からやり直したい場合は `npm run build:fresh` を使用します
+- **全再最適化**: キャッシュを無視して一からやり直したい場合は `pnpm run build:fresh` を使用します
 
 ### スタイル設定
 - **CSS Custom Properties**: `--color-*` 形式で定義されています（例: `--color-prime`）
