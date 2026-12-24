@@ -8,4 +8,19 @@ allowBuilds:
 # ignore には「親パッケージの更新待ち」「修正版なし」の既知脆弱性のみを登録する
 # 親側で解消されたら該当行を削除すること
 audit:
-  ignore: []
+  ignore:
+    # astro → svgo@4.1.0 → css-select@6 経由（2026-12-23 登録）
+    # svgo の最新版が css-what ^7・css-select ^6 を要求しており、修正版（css-what 8.1.0 / domutils 4.1.0 以上）に上げられない
+    # astro が svgo を使うのは svgoOptimizer を有効にしたときだけで、このプロジェクトでは実行されない
+    # svgo が css-select 7 に対応したら、以下9行を削除する
+    # css-what
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
+    # domutils
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-qx47-vpjg-465w
+    - GHSA-f3vc-4w2g-4762
+    - GHSA-5pwf-qwq7-cwxj
+    - GHSA-pvqx-4ghw-x6gp
+    - GHSA-67qx-9g9r-35qr
